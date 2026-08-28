@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mímica Relâmpago 6x6</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e2f;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #2a2a40;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            width: 400px;
+            text-align: center;
+        }
+        button {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        button:hover {
+            background-color: #ff6b81;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            width: 80%;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #1e1e2f;
+            color: white;
+        }
+        .hidden { display: none; }
+        .timer { font-size: 48px; color: #ffa502; margin: 20px 0; }
+        .card-box {
+            background: #ffa502;
+            color: #1e1e2f;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <!-- Tela Inicial -->
+    <div id="setup-screen">
+        <h2>Mímica Relâmpago</h2>
+        <p>Insira o nome dos 6 jogadores:</p>
+        <div id="inputs-container"></div>
+        <button onclick="iniciarJogo()">Iniciar Jogo</button>
+    </div>
+
+    <!-- Tela do Jogo -->
+    <div id="game-screen" class="hidden">
+        <h3 id="turn-title"></h3>
+        <div id="action-area">
+            <button onclick="sortearCarta()">Sortear Carta</button>
+        </div>
+        <div id="card-area" class="hidden">
+            <p>A palavra secreta é:</p>
+            <div class="card-box" id="word-display"></div>
+            <p id="mime-target"></p>
+            <button onclick="iniciarCronometro()">Iniciar Mímica (30s)</button>
+        </div>
+        <div id="timer-area" class="hidden">
+            <div class="timer" id="timer">30</div>
+            <button onclick="pontuar(true)">Acertou! (+Ponto)</button>
+            <button onclick="pontuar(false)" style="background-color: #555;">Passou / Tempo Esgotado</button>
+        </div>
+    </div>
+
+    <!-- Tela Final -->
+    <div id="score-screen" class="hidden">
+        <h2>Fim de Jogo!</h2>
+        <div id="final-scores"></div>
+        <button onclick="location.reload()">Jogar Novamente</button>
+    </div>
+</div>
+
+<script>
+    const palavras = [
+        "Titanic", "Elefante", "Futebol", "Astronauta", "Macaco", 
+        "Espada", "Harry Potter", "Bicicleta", "Guitarra", "Pizza",
+        "Vampiro", "Mergulho", "Robô", "Espaguete", "Superman"
+    ];
+
+    let jogadores = [];
+    let pontuacoes = {};
+    let rodadaAtual = 0;
+    let palavraSorteada = "";
+    let mimicoAtual = "";
+    let timerInterval;
+    let tempoRestante = 30;
+
+    // Criar inputs para 6 jogadores
+    const inputsContainer = document.getElementById("inputs-container");
+    for (let i = 1; i <= 6; i++) {
+        inputsContainer.innerHTML += `<input type="text" placeholder="Jogador ${i}" id="p${i}" value="Jogador ${i}">`;
+    }
+
+    function iniciarJogo() {
+        jogadores = [];
+        for (let i = 1; i <= 6; i++) {
+            let nome = document.getElementById(`p${i}`).value || `Jogador ${i}`;
+            jogadores.push(nome);
+            pontuacoes[nome] = 0;
+        }
+        document.getElementById("setup-screen").classList.add("hidden");
+        document.getElementById("game-screen").classList.remove("hidden");
+        proximaRodada();
+    }
+
+    function proximaRodada() {
+        if (rodadaAtual >= 6) {
+            mostrarPlacarFinal();
+            return;
+        }
+
+        // Jogador da vez saca a carta, outro faz a mímica
+        let sortearIndex = rodadaAtual;
+        let mimicoIndex = (rodadaAtual + 1) % 6; // O próximo da lista faz a mímica
+
+        let jogadorCarta = jogadores[sortearIndex];
+        mimicoAtual = jogadores[mimicoIndex];
+
+        document.getElementById("turn-title").innerHTML = 
+            `<b>${jogadorCarta}</b> tirou a carta!<br><span style="color:#ffa502">${mimicoAtual}</span> deve fazer a mímica!`;
+        
+        document.getElementById("action-area").classList.remove("hidden");
+        document.getElementById("card-area").classList.add("hidden");
+        document.getElementById("timer-area").classList.add("hidden");
+    }
+
+    function sortearCarta() {
+        palavraSorteada = palavras[Math.floor(Math.random() * palavras.length)];
+        document.getElementById("word-display").innerText = palavraSorteada;
+        document.getElementById("mime-target").innerText = `Mostre apenas para ${mimicoAtual} e comece!`;
+        
+        document.getElementById("action-area").classList.add("hidden");
+        document.getElementById("card-area").classList.remove("hidden");
+    }
+
+    function iniciarCronometro() {
+        document.getElementById("card-area").classList.add("hidden");
+        document.getElementById("timer-area").classList.remove("hidden");
+        tempoRestante = 30;
+        document.getElementById("timer").innerText = tempoRestante;
+
+        timerInterval = setInterval(() => {
+            tempoRestante--;
+            document.getElementById("timer").innerText = tempoRestante;
+            if (tempoRestante <= 0) {
+                clearInterval(timerInterval);
+                pontuar(false);
+            }
+        }, 1000);
+    }
+
+    function pontuar(acertou) {
+        clearInterval(timerInterval);
+        if (acertou) {
+            pontuacoes[mimicoAtual] += 2;
+            pontuacoes[jogadores[rodadaAtual]] += 1;
+        }
+        rodadaAtual++;
+        proximaRodada();
+    }
+
+    function mostrarPlacarFinal() {
+        document.getElementById("game-screen").classList.add("hidden");
+        document.getElementById("score-screen").classList.remove("hidden");
+        
+        let rankingHTML = "<h3>Placar Final:</h3>";
+        let ordenados = Object.entries(pontuacoes).sort((a, b) => b[1] - a[1]);
+        
+        ordenados.forEach(([nome, pontos], index) => {
+            rankingHTML += `<p>${index + 1}º ${nome}: ${pontos} pontos</p>`;
+        });
+        
+        document.getElementById("final-scores").innerHTML = rankingHTML;
+    }
+</script>
+
+</body>
+</html>
